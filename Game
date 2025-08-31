@@ -1,0 +1,145 @@
+package App;
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.Random;
+public class NumberGuessGame extends JFrame implements ActionListener {
+    private int targetNumber;
+    private int attemptsLeft;
+    private final int maxAttempts = 5;
+    private int timeRemaining = 30;
+    private Timer timer;
+
+    JTextField inputField;
+    JLabel messageLabel, attemptsLabel, timerLabel;
+    JButton guessButton, playAgainButton;
+    JComboBox<String> rangeSelector;
+
+    public NumberGuessGame() {
+        setTitle("Number Guessing Game");
+        setSize(450, 350);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setLayout(null);
+        getContentPane().setBackground(new Color(245, 245, 245));
+
+        JLabel welcome = new JLabel("Guess the Number!", SwingConstants.CENTER);
+        welcome.setFont(new Font("Arial", Font.BOLD, 20));
+        welcome.setBounds(100, 10, 250, 30);
+        add(welcome);
+
+        rangeSelector = new JComboBox<>(new String[]{"1 to 100", "1 to 1000"});
+        rangeSelector.setBounds(150, 50, 150, 25);
+        rangeSelector.addActionListener(e -> resetGame());
+        add(rangeSelector);
+
+        inputField = new JTextField();
+        inputField.setBounds(150, 90, 150, 30);
+        add(inputField);
+
+        guessButton = new JButton("Guess");
+        guessButton.setBounds(170, 130, 100, 30);
+        guessButton.setBackground(new Color(100, 149, 237));
+        guessButton.setForeground(Color.WHITE);
+        guessButton.addActionListener(this);
+        add(guessButton);
+
+        messageLabel = new JLabel("You have " + maxAttempts + " attempts.", SwingConstants.CENTER);
+        messageLabel.setBounds(50, 170, 350, 25);
+        messageLabel.setForeground(Color.DARK_GRAY);
+        add(messageLabel);
+
+        attemptsLabel = new JLabel("Attempts left: " + maxAttempts, SwingConstants.CENTER);
+        attemptsLabel.setBounds(50, 200, 350, 25);
+        add(attemptsLabel);
+
+        timerLabel = new JLabel("Time left: " + timeRemaining + "s", SwingConstants.CENTER);
+        timerLabel.setBounds(50, 230, 350, 25);
+        add(timerLabel);
+
+        playAgainButton = new JButton("Play Again");
+        playAgainButton.setBounds(170, 270, 100, 30);
+        playAgainButton.setVisible(false);
+        playAgainButton.addActionListener(e -> resetGame());
+        add(playAgainButton);
+
+        startGame();
+        setVisible(true);
+    }
+
+    private void startGame() {
+        int max = rangeSelector.getSelectedItem().equals("1 to 1000") ? 1000 : 100;
+        targetNumber = new Random().nextInt(max) + 1;
+        attemptsLeft = maxAttempts;
+        timeRemaining = 30;
+
+        messageLabel.setText("You have " + maxAttempts + " attempts.");
+        attemptsLabel.setText("Attempts left: " + attemptsLeft);
+        timerLabel.setText("Time left: " + timeRemaining + "s");
+        messageLabel.setForeground(Color.DARK_GRAY);
+
+        inputField.setEnabled(true);
+        guessButton.setEnabled(true);
+        playAgainButton.setVisible(false);
+
+        if (timer != null) timer.stop();
+        timer = new Timer(1000, e -> {
+            timeRemaining--;
+            timerLabel.setText("Time left: " + timeRemaining + "s");
+            if (timeRemaining <= 0) endGame(false);
+        });
+        timer.start();
+    }
+
+    private void resetGame() {
+        inputField.setText("");
+        startGame();
+    }
+
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        if (attemptsLeft <= 0 || timeRemaining <= 0) return;
+
+        try {
+            int guess = Integer.parseInt(inputField.getText().trim());
+            attemptsLeft--;
+            attemptsLabel.setText("Attempts left: " + attemptsLeft);
+
+            if (guess == targetNumber) {
+                endGame(true);
+            } else if (guess > targetNumber) {
+                messageLabel.setText("Too High!");
+                messageLabel.setForeground(new Color(255, 140, 0));
+            } else {
+                messageLabel.setText("Too Low!");
+                messageLabel.setForeground(new Color(255, 140, 0));
+            }
+
+            if (attemptsLeft == 0) {
+                endGame(false);
+            }
+        } catch (NumberFormatException ex) {
+            messageLabel.setText("Please enter a valid number.");
+            messageLabel.setForeground(Color.RED);
+        }
+    }
+
+    private void endGame(boolean isWin) {
+        timer.stop();
+        inputField.setEnabled(false);
+        guessButton.setEnabled(false);
+        playAgainButton.setVisible(true);
+
+        if (isWin) {
+            messageLabel.setText("🎉 Correct! You Win!");
+            messageLabel.setForeground(new Color(34, 139, 34));
+        } else {
+            messageLabel.setText("❌ You Lose! Number was: " + targetNumber);
+            messageLabel.setForeground(Color.RED);
+        }
+    }
+
+    public static void main(String[] args) {
+        new NumberGuessGame();
+    }
+}
